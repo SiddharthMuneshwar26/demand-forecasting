@@ -267,16 +267,17 @@ def build_model(name: str, cfg: dict[str, Any], params: dict[str, Any] | None = 
     )
     lgb_params = params or cfg["models"]["lgbm_params"]
 
+    # Simple models run in-process: on Windows, spawning worker processes costs more than the fit itself.
     if name == "Naive":
-        return StatsForecaster(name, Naive, freq, n_jobs=n_jobs)
+        return StatsForecaster(name, Naive, freq, n_jobs=1)
     if name == "SeasonalNaive":
-        return StatsForecaster(name, lambda: SeasonalNaive(season_length=m), freq, n_jobs=n_jobs)
+        return StatsForecaster(name, lambda: SeasonalNaive(season_length=m), freq, n_jobs=1)
     if name == "WindowAverage":
-        return StatsForecaster(name, lambda: WindowAverage(window_size=8), freq, intervals=False, n_jobs=n_jobs)
+        return StatsForecaster(name, lambda: WindowAverage(window_size=8), freq, intervals=False, n_jobs=1)
     if name == "AutoETS":  # statsforecast caps ETS seasonality at 24 -> non-seasonal ETS for weekly data
-        return StatsForecaster(name, lambda: AutoETS(season_length=1), freq, n_jobs=n_jobs)
+        return StatsForecaster(name, lambda: AutoETS(season_length=1), freq, n_jobs=1)
     if name == "MSTL_ETS":  # STL removes the 52-week season, ETS forecasts the seasonally adjusted series
-        return StatsForecaster(name, lambda: MSTL(season_length=m, trend_forecaster=AutoETS(model="ZZN")), freq, n_jobs=n_jobs)
+        return StatsForecaster(name, lambda: MSTL(season_length=m, trend_forecaster=AutoETS(model="ZZN")), freq, n_jobs=1)
     if name == "AutoARIMA_Fourier":  # dynamic harmonic regression: ARIMA errors + Fourier yearly season
         return StatsForecaster(name, lambda: AutoARIMA(season_length=1), freq, fourier_k=k, n_jobs=n_jobs)
     if name == "SARIMAX_Fourier_Exog":  # + price/promo, SNAP and holiday regressors (ARIMAX)

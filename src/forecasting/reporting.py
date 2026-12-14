@@ -101,7 +101,7 @@ def plot_wape_by(bt: pd.DataFrame, models: list[str], by: str, path: str | Path,
     d = add_attributes(bt)
     e = evaluate(d, models, by=[by]).pivot(index=by, columns="model", values="WAPE")[models]
     fig, ax = plt.subplots(figsize=(9, 4))
-    e.plot(ax=ax, kind=kind, marker="o" if kind == "line" else None)
+    e.plot(ax=ax, kind=kind, **({"marker": "o"} if kind == "line" else {}))
     ax.set_ylabel("WAPE %")
     ax.set_title(title)
     ax.grid(alpha=0.3)

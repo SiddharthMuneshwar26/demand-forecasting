@@ -1,0 +1,57 @@
+{
+  "name": "demand-forecasting-weekly",
+  "description": "Weekly store x department demand forecast: prepare -> train -> forecast -> monitor. Prepared for Databricks; not yet run there.",
+  "schedule": {
+    "quartz_cron_expression": "0 0 6 ? * MON",
+    "timezone_id": "Asia/Kolkata",
+    "pause_status": "PAUSED"
+  },
+  "max_concurrent_runs": 1,
+  "email_notifications": { "on_failure": [] },
+  "tasks": [
+    {
+      "task_key": "prepare",
+      "notebook_task": {
+        "notebook_path": "databricks/forecast_pipeline",
+        "source": "GIT",
+        "base_parameters": { "task": "prepare" }
+      },
+      "timeout_seconds": 3600
+    },
+    {
+      "task_key": "train",
+      "depends_on": [{ "task_key": "prepare" }],
+      "notebook_task": {
+        "notebook_path": "databricks/forecast_pipeline",
+        "source": "GIT",
+        "base_parameters": { "task": "train" }
+      },
+      "timeout_seconds": 3600
+    },
+    {
+      "task_key": "forecast",
+      "depends_on": [{ "task_key": "train" }],
+      "notebook_task": {
+        "notebook_path": "databricks/forecast_pipeline",
+        "source": "GIT",
+        "base_parameters": { "task": "forecast" }
+      },
+      "timeout_seconds": 1800
+    },
+    {
+      "task_key": "monitor",
+      "depends_on": [{ "task_key": "forecast" }],
+      "notebook_task": {
+        "notebook_path": "databricks/forecast_pipeline",
+        "source": "GIT",
+        "base_parameters": { "task": "monitor" }
+      },
+      "timeout_seconds": 1800
+    }
+  ],
+  "git_source": {
+    "git_url": "https://github.com/SiddharthMuneshwar26/demand-forecasting",
+    "git_provider": "gitHub",
+    "git_branch": "main"
+  }
+}

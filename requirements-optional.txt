@@ -1,0 +1,3 @@
+# Prophet is optional (the pipeline skips it when models.run_prophet = false)
+prophet==1.6.0
+holidays==0.79   # newer holidays releases need python-dateutil>=4, which conflicts with mlflow's graphene pin
