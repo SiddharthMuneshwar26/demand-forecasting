@@ -20,7 +20,7 @@ jobs:
           pip install -r requirements-dev.txt
           pip install -e . --no-deps
       - name: Lint
-        run: ruff check src tests databricks
+        run: ruff check src tests databricks scripts
       - name: Tests (use the small committed fixture, not the full dataset)
         env:
           MLFLOW_DISABLE_AGENT_HINT: "1"

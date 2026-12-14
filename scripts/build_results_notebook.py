@@ -43,6 +43,8 @@ ax.axvline(pd.Timestamp("2016-03-26"), color="grey", ls=":"); ax.legend(); ax.se
     nbf.v4.new_code_cell("""print(open("reports/monitoring_report.md").read()[:2500])
 print(open("reports/retrain_report.md").read())"""),
 ]
-nb = nbf.v4.new_notebook(); nb["cells"] = c
+nb = nbf.v4.new_notebook()
+nb["cells"] = c
 nb["metadata"]["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
-nbf.write(nb, Path("notebooks/02_model_results.ipynb")); print("ok")
+nbf.write(nb, Path("notebooks/02_model_results.ipynb"))
+print("ok")

@@ -133,7 +133,8 @@ for cat, g in df.groupby("cat_id"):
     md("drivers"),
     nbf.v4.new_markdown_cell("## Summary\n" + TAKEAWAYS.get("summary", "_written after running_")),
 ]
-nb = nbf.v4.new_notebook(); nb["cells"] = cells
+nb = nbf.v4.new_notebook()
+nb["cells"] = cells
 nb["metadata"]["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "notebooks/01_eda.ipynb")
 nbf.write(nb, out)
