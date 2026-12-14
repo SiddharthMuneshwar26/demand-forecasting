@@ -288,7 +288,7 @@ How to read this:
 
 ## Repository
 
-See the bottom of README.md for the GitHub URL (or the push commands if it was not pushed).
+https://github.com/SiddharthMuneshwar26/demand-forecasting
 """
 Path("RESULTS.md").write_text(out, encoding="utf-8")
 print("wrote RESULTS.md", len(out))

@@ -161,3 +161,7 @@ a Databricks workspace.**
   calendar and planned prices, but a real deployment must use the price plan as it was known at forecast time.
 - M5 is US grocery and general merchandise, not tyres. The method transfers; the numbers and drivers do not.
 - One holdout window of 8 weeks is a small sample. Intervals are under-calibrated (see RESULTS.md section 7).
+
+## Repository
+
+https://github.com/SiddharthMuneshwar26/demand-forecasting (CI: ruff + pytest on every push).

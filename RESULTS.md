@@ -385,4 +385,4 @@ Served model: **challenger**. Registry after this run: @champion -> v2, @challen
 
 ## Repository
 
-See the bottom of README.md for the GitHub URL (or the push commands if it was not pushed).
+https://github.com/SiddharthMuneshwar26/demand-forecasting
