@@ -83,6 +83,16 @@ def weekly_from_daily(wide: pd.DataFrame, calendar: pd.DataFrame) -> pd.DataFram
     return weekly[cols].sort_values(["unique_id", "ds"]).reset_index(drop=True)
 
 
+def store_zero_days(wide: pd.DataFrame, calendar: pd.DataFrame) -> pd.DataFrame:
+    """Store-days with zero total sales (e.g. Christmas closures) - real zeros, documented not removed."""
+    day_cols = [c for c in wide.columns if c.startswith("d_")]
+    per_store = wide.groupby("store_id", observed=True)[day_cols].sum()
+    z = per_store.stack()
+    z = z[z == 0].reset_index()
+    z.columns = ["store_id", "d", "units"]
+    return z.merge(calendar[["d", "date", "event_name_1"]], on="d", how="left")
+
+
 def price_features(prices: pd.DataFrame, window: int = 13) -> pd.DataFrame:
     """Weekly price features per store x dept.
 
@@ -160,6 +170,7 @@ def prepare(cfg: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame]:
             calendar["d"] = "d_" + (calendar.index + 1).astype(str)
         wide = read_sales_store_dept(zf)
         weekly = weekly_from_daily(wide, calendar)
+        zero_days = store_zero_days(wide, calendar)
         prices = _read_csv(
             zf,
             "sell_prices.csv",
@@ -171,6 +182,7 @@ def prepare(cfg: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame]:
     Path(cfg["data"]["processed_dir"]).mkdir(parents=True, exist_ok=True)
     weekly.to_parquet(cfg["data"]["weekly_file"], index=False)
     exog.to_parquet(cfg["data"]["exog_file"], index=False)
+    zero_days.to_csv(Path(cfg["data"]["processed_dir"]) / "store_zero_days.csv", index=False)
     log.info("weekly: %s rows, %d series, %s -> %s", len(weekly), weekly.unique_id.nunique(), weekly.ds.min(), weekly.ds.max())
     return weekly, exog
 
@@ -192,3 +204,9 @@ def split_holdout(weekly: pd.DataFrame, holdout_weeks: int) -> tuple[pd.DataFram
     dates = np.sort(weekly["ds"].unique())
     start = pd.Timestamp(dates[-holdout_weeks])
     return weekly[weekly["ds"] < start].copy(), weekly[weekly["ds"] >= start].copy(), start
+
+
+def model_frame(weekly: pd.DataFrame, exog: pd.DataFrame) -> pd.DataFrame:
+    """Weekly target + statics + exogenous features in one frame (the input every model receives)."""
+    cols = ["unique_id", "ds", "y", "store_id", "state_id", "dept_id", "cat_id"]
+    return weekly[cols].merge(exog, on=["unique_id", "ds"], how="left").sort_values(["unique_id", "ds"]).reset_index(drop=True)

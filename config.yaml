@@ -49,7 +49,7 @@ models:
     subsample: 0.8
     subsample_freq: 1
     colsample_bytree: 0.8
-    reg_lambda: 0.0
+    reg_lambda: 0.001
     objective: l2
     verbosity: -1
   xgb_params:
@@ -83,7 +83,7 @@ monitoring:
 retrain:
   min_improvement: 0.0          # challenger WAPE must be strictly lower than champion WAPE
   bias_limit: 0.10
-  candidates: [SeasonalNaive, MSTL_ETS, LightGBM_tuned, Ensemble]
+  candidates: [MSTL_ETS, SARIMAX_Fourier_Exog, LightGBM_tuned, XGBoost, Ensemble]
 
 paths:
   reports: reports

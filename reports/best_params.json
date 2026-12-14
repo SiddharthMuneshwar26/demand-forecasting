@@ -1,0 +1,18 @@
+{
+  "params": {
+    "n_estimators": 900,
+    "learning_rate": 0.059971525055669404,
+    "num_leaves": 11,
+    "min_child_samples": 84,
+    "subsample": 0.9865686517230297,
+    "colsample_bytree": 0.5655571124128664,
+    "reg_lambda": 0.007585873049600278,
+    "objective": "l1",
+    "subsample_freq": 1,
+    "verbosity": -1
+  },
+  "best_wape_windows_1_4": 7.322691524046456,
+  "default_wape_windows_1_4": 7.936573734583238,
+  "n_trials": 30,
+  "mlflow_run_id": "31db9728afd14f299619f13007e39326"
+}
