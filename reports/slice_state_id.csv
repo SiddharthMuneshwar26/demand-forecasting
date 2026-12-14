@@ -1,0 +1,4 @@
+state_id,Bias Ensemble,Bias SeasonalNaive,WAPE Ensemble,WAPE SeasonalNaive
+CA,-1.09,-8.06,6.77,16.72
+TX,0.11,-5.58,7.11,12.69
+WI,-2.77,-11.19,7.44,14.82

@@ -202,10 +202,17 @@ class MLForecaster(Forecaster):
         return out
 
     def feature_importance(self) -> pd.Series:
+        """Gain-based importance (share of total gain) for LightGBM; sklearn importances otherwise."""
         model = self.mlf.models_[self.name]
         names = self.mlf.ts.features_order_
-        imp = getattr(model, "feature_importances_", None)
-        return pd.Series(imp, index=names).sort_values(ascending=False) if imp is not None else pd.Series(dtype=float)
+        if hasattr(model, "booster_"):
+            imp = model.booster_.feature_importance(importance_type="gain")
+        else:
+            imp = getattr(model, "feature_importances_", None)
+        if imp is None:
+            return pd.Series(dtype=float)
+        s = pd.Series(imp, index=names, dtype=float)
+        return (s / s.sum()).sort_values(ascending=False)
 
 
 # --------------------------------------------------------------------------------------------------
@@ -224,13 +231,14 @@ class EnsembleForecaster(Forecaster):
         return self
 
     def predict(self, h: int, future: pd.DataFrame, level: list[int] | None = None) -> pd.DataFrame:
+        """Returns the ensemble column plus every member's forecast (and member intervals if `level`)."""
         preds = None
         for m in self.members:
-            p = m.predict(h, future)[["unique_id", "ds", m.name]]
+            p = m.predict(h, future, level=level if m.has_intervals else None)
             preds = p if preds is None else preds.merge(p, on=["unique_id", "ds"])
         assert preds is not None
         preds[self.name] = preds[[m.name for m in self.members]].mean(axis=1)
-        return preds[["unique_id", "ds", self.name]]
+        return preds[["unique_id", "ds", self.name] + [c for c in preds.columns if c not in ("unique_id", "ds", self.name)]]
 
 
 # --------------------------------------------------------------------------------------------------
@@ -299,6 +307,9 @@ def build_model(name: str, cfg: dict[str, Any], params: dict[str, Any] | None = 
             exog_cols=ft["exog"],
             **{**ml_common, "conformal_windows": 0, "rolling_windows": [w for w in ft["rolling_windows"] if w < 26]},
         )
+    if name == "LightGBM_tuned_noprice":  # ablation: keep events/SNAP, drop the three price features
+        no_price = [c for c in ft["exog"] if not c.startswith("price")]
+        return MLForecaster(name, lgbm_estimator(lgb_params, seed), lags=ft["lags"], exog_cols=no_price, **{**ml_common, "conformal_windows": 0})
     if name == "XGBoost":
         return MLForecaster(name, xgb_estimator(cfg["models"]["xgb_params"], seed), lags=ft["lags"], exog_cols=ft["exog"], **ml_common)
     if name.startswith("Ensemble"):

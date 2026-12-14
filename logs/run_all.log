@@ -1,0 +1,128 @@
+=== prepare ===
+2026-12-14 14:04:37,372 INFO forecasting.data: M5 zip already present at data\raw\m5.zip
+2026-12-14 14:04:39,785 INFO forecasting.data: Dropping 70 partial-week rows (last incomplete week)
+2026-12-14 14:04:51,005 INFO forecasting.data: weekly: 19390 rows, 70 series, 2011-01-29 00:00:00 -> 2016-05-14 00:00:00
+2026-12-14 14:04:55,483 INFO forecasting.pipeline: data quality: pass
+{'rows': 19390, 'series': 70, 'dq': 'pass'}
+--- prepare took 20s
+=== tune ===
+2026/12/14 14:04:59 INFO mlflow.store.db.utils: Creating initial MLflow database tables...
+2026/12/14 14:04:59 INFO mlflow.store.db.utils: Updating database tables
+2026/12/14 14:05:00 INFO mlflow.tracking.fluent: Experiment with name 'demand_forecasting' does not exist. Creating a new experiment.
+[I 2026-12-14 14:05:00,748] A new study created in memory with name: lgbm_wape
+2026-12-14 14:05:02,959 INFO forecasting.backtest: backtest LightGBM_tuned                  2.2s
+2026-12-14 14:05:06,345 INFO forecasting.backtest: backtest LightGBM_tuned                  3.4s
+2026-12-14 14:05:07,755 INFO forecasting.backtest: backtest LightGBM_tuned                  1.4s
+2026-12-14 14:05:10,390 INFO forecasting.backtest: backtest LightGBM_tuned                  2.6s
+2026-12-14 14:05:12,293 INFO forecasting.backtest: backtest LightGBM_tuned                  1.9s
+2026-12-14 14:05:13,042 INFO forecasting.backtest: backtest LightGBM_tuned                  0.7s
+2026-12-14 14:05:24,911 INFO forecasting.backtest: backtest LightGBM_tuned                 11.8s
+2026-12-14 14:05:29,235 INFO forecasting.backtest: backtest LightGBM_tuned                  4.3s
+2026-12-14 14:05:31,401 INFO forecasting.backtest: backtest LightGBM_tuned                  2.1s
+2026-12-14 14:05:35,092 INFO forecasting.backtest: backtest LightGBM_tuned                  3.7s
+2026-12-14 14:05:37,325 INFO forecasting.backtest: backtest LightGBM_tuned                  2.2s
+2026-12-14 14:05:40,386 INFO forecasting.backtest: backtest LightGBM_tuned                  3.0s
+2026-12-14 14:05:42,725 INFO forecasting.backtest: backtest LightGBM_tuned                  2.3s
+2026-12-14 14:05:46,396 INFO forecasting.backtest: backtest LightGBM_tuned                  3.6s
+2026-12-14 14:05:52,343 INFO forecasting.backtest: backtest LightGBM_tuned                  5.9s
+2026-12-14 14:05:56,670 INFO forecasting.backtest: backtest LightGBM_tuned                  4.3s
+2026-12-14 14:05:58,950 INFO forecasting.backtest: backtest LightGBM_tuned                  2.2s
+2026-12-14 14:06:02,828 INFO forecasting.backtest: backtest LightGBM_tuned                  3.9s
+2026-12-14 14:06:06,423 INFO forecasting.backtest: backtest LightGBM_tuned                  3.6s
+2026-12-14 14:06:08,182 INFO forecasting.backtest: backtest LightGBM_tuned                  1.7s
+2026-12-14 14:06:09,990 INFO forecasting.backtest: backtest LightGBM_tuned                  1.8s
+2026-12-14 14:06:12,443 INFO forecasting.backtest: backtest LightGBM_tuned                  2.4s
+2026-12-14 14:06:14,581 INFO forecasting.backtest: backtest LightGBM_tuned                  2.1s
+2026-12-14 14:06:16,584 INFO forecasting.backtest: backtest LightGBM_tuned                  2.0s
+2026-12-14 14:06:18,796 INFO forecasting.backtest: backtest LightGBM_tuned                  2.2s
+2026-12-14 14:06:21,748 INFO forecasting.backtest: backtest LightGBM_tuned                  2.9s
+2026-12-14 14:06:23,735 INFO forecasting.backtest: backtest LightGBM_tuned                  2.0s
+2026-12-14 14:06:25,808 INFO forecasting.backtest: backtest LightGBM_tuned                  2.0s
+2026-12-14 14:06:27,559 INFO forecasting.backtest: backtest LightGBM_tuned                  1.7s
+2026-12-14 14:06:29,557 INFO forecasting.backtest: backtest LightGBM_tuned                  2.0s
+2026-12-14 14:06:29,577 INFO forecasting.tune: best WAPE 7.323 with {'n_estimators': 900, 'learning_rate': 0.059971525055669404, 'num_leaves': 11, 'min_child_samples': 84, 'subsample': 0.9865686517230297, 'colsample_bytree': 0.5655571124128664, 'reg_lambda': 0.007585873049600278, 'objective': 'l1', 'subsample_freq': 1, 'verbosity': -1}
+best WAPE 7.323 (default 7.937)
+--- tune took 95s
+=== backtest ===
+2026-12-14 14:06:34,621 INFO forecasting.backtest: backtest Naive                           0.8s
+2026-12-14 14:06:34,894 INFO forecasting.backtest: backtest SeasonalNaive                   0.2s
+2026-12-14 14:06:35,016 INFO forecasting.backtest: backtest WindowAverage                   0.0s
+2026-12-14 14:06:37,809 INFO forecasting.backtest: backtest AutoETS                         2.7s
+2026-12-14 14:06:44,346 INFO forecasting.backtest: backtest MSTL_ETS                        6.5s
+2026-12-14 14:07:39,374 INFO forecasting.backtest: backtest AutoARIMA_Fourier              54.9s
+2026-12-14 14:08:32,304 INFO forecasting.backtest: backtest SARIMAX_Fourier_Exog           52.8s
+Importing plotly failed. Interactive plots will not work.
+Importing plotly failed. Interactive plots will not work.
+Importing plotly failed. Interactive plots will not work.
+Importing plotly failed. Interactive plots will not work.
+Importing plotly failed. Interactive plots will not work.
+Importing plotly failed. Interactive plots will not work.
+Importing plotly failed. Interactive plots will not work.
+Importing plotly failed. Interactive plots will not work.
+2026-12-14 14:08:43,549 INFO forecasting.backtest: backtest Prophet                        11.2s
+2026-12-14 14:08:49,295 INFO forecasting.backtest: backtest LightGBM                        5.7s
+2026-12-14 14:08:59,860 INFO forecasting.backtest: backtest XGBoost                        10.5s
+2026-12-14 14:09:06,246 INFO forecasting.backtest: backtest LightGBM_tuned                  6.3s
+2026-12-14 14:09:08,780 INFO forecasting.backtest: backtest LightGBM_tuned_noexog           2.4s
+2026-12-14 14:09:11,804 INFO forecasting.backtest: backtest LightGBM_tuned_noprice          2.9s
+2026-12-14 14:09:15,112 INFO forecasting.backtest: backtest LightGBM_tuned_nolonglags       3.2s
+               model  WAPE  Bias    MAE   RMSE  MAPE
+            Ensemble  7.04 -1.24 276.20 491.88  8.74
+      LightGBM_tuned  7.25 -1.06 283.46 509.82  9.19
+            MSTL_ETS  7.85 -1.41 308.39 548.36  9.32
+            LightGBM  7.93  0.18 309.55 562.47  9.63
+             XGBoost  8.04 -0.11 314.13 577.21  9.64
+SARIMAX_Fourier_Exog  8.10 -1.13 317.51 549.55 10.56
+   AutoARIMA_Fourier  8.48 -0.59 331.85 589.55 10.33
+             Prophet  9.66 -3.28 378.90 688.02 11.65
+             AutoETS  9.79 -1.13 383.26 700.31 11.57
+       WindowAverage 10.07 -2.14 395.69 728.91 12.12
+               Naive 11.68 -0.73 455.84 852.21 12.74
+       SeasonalNaive 15.06 -8.24 589.34 991.16 16.85
+champion: Ensemble
+--- backtest took 169s
+=== train ===
+2026/12/14 14:09:26 WARNING mlflow.pyfunc: Passing a Python object as `python_model` causes it to be serialized using CloudPickle, it requires exercising caution as Python object serialization mechanisms may execute arbitrary code during deserialization.Consider using a file path (str or Path) instead. See https://mlflow.org/docs/latest/ml/model/models-from-code/ for details.
+2026/12/14 14:09:26 WARNING mlflow.pyfunc: Failed to infer model signature: Type hint <input: <class 'pandas.core.frame.DataFrame'>, output: <class 'pandas.core.frame.DataFrame'>> cannot be used to infer model signature and input example is not provided, model signature cannot be inferred.
+Successfully registered model 'demand_forecaster'.
+Created version '1' of model 'demand_forecaster'.
+2026-12-14 14:09:27,237 INFO forecasting.registry: registered demand_forecaster v1 with alias @champion
+2026-12-14 14:09:27,237 INFO forecasting.pipeline: champion Ensemble registered as version 1 (trained to 2016-03-19)
+{'version': '1', 'model_name': 'Ensemble', 'recipe': 'Ensemble:MSTL_ETS+LightGBM_tuned', 'train_end': '2016-03-19', 'backtest_WAPE': 7.0447, 'backtest_Bias': -1.237, 'has_intervals': False}
+--- train took 8s
+=== forecast ===
+{'path': 'reports\\forecasts\\forecast_2016-03-26.csv', 'used': 'champion', 'reason': '', 'version': '1', 'dq': 'pass'}
+--- forecast took 6s
+=== forecast --inject-dq-failure ===
+2026-12-14 14:09:37,471 WARNING forecasting.pipeline: FALLBACK to SeasonalNaive: data-quality gate failed: 5 negative unit sales
+{'path': 'reports\\forecasts\\forecast_2016-03-26_dqfail.csv', 'used': 'fallback_SeasonalNaive', 'reason': 'data-quality gate failed: 5 negative unit sales', 'version': None, 'dq': 'fail'}
+--- forecast --inject-dq-failure took 5s
+=== monitor ===
+                 check status                                                                detail
+             dq_schema   pass                                              required columns present
+         dq_duplicates   pass                                     0 duplicated (unique_id, ds) rows
+        dq_null_target   pass                                                  0 null target values
+    dq_negative_values   pass                                                 0 negative unit sales
+      dq_missing_weeks   pass 0 missing series-weeks vs a full W-SAT calendar; 0 off-calendar dates
+         dq_zero_share   pass                                 0.00% of series-weeks have zero sales
+       dq_series_count   pass                                               70 series (expected 70)
+      dq_volume_sanity   pass                  mean weekly volume +10.5% vs last 52 reference weeks
+      dq_exog_complete   pass                                           no exogenous table supplied
+         accuracy_wape   warn                  live WAPE 7.83% vs backtest 7.04% (fail above 8.45%)
+         accuracy_bias   pass                                        live bias -2.70% (limit +-10%)
+               drift_y   pass                                   PSI 0.037, KS stat 0.064 (p=0.0372)
+           drift_y_rel   fail                                 PSI 0.500, KS stat 0.291 (p=8.69e-37)
+           drift_price   fail                                  PSI 0.398, KS stat 0.084 (p=0.00198)
+     drift_price_index   fail                                 PSI 0.723, KS stat 0.241 (p=3.09e-25)
+drift_price_index_item   fail                                 PSI 0.250, KS stat 0.150 (p=5.47e-10)
+overall: fail
+--- monitor took 4s
+=== retrain ===
+2026-12-14 14:10:04,333 INFO forecasting.pipeline: retrain decision: promote (challenger WAPE 7.58% < champion 7.83% and |bias| 2.48% <= 10%)
+2026/12/14 14:10:05 WARNING mlflow.pyfunc: Passing a Python object as `python_model` causes it to be serialized using CloudPickle, it requires exercising caution as Python object serialization mechanisms may execute arbitrary code during deserialization.Consider using a file path (str or Path) instead. See https://mlflow.org/docs/latest/ml/model/models-from-code/ for details.
+2026/12/14 14:10:05 WARNING mlflow.pyfunc: Failed to infer model signature: Type hint <input: <class 'pandas.core.frame.DataFrame'>, output: <class 'pandas.core.frame.DataFrame'>> cannot be used to infer model signature and input example is not provided, model signature cannot be inferred.
+Registered model 'demand_forecaster' already exists. Creating a new version of this model...
+Created version '2' of model 'demand_forecaster'.
+2026-12-14 14:10:05,568 INFO forecasting.registry: registered demand_forecaster v2 with alias @challenger
+promote: challenger WAPE 7.58% < champion 7.83% and |bias| 2.48% <= 10%
+--- retrain took 24s

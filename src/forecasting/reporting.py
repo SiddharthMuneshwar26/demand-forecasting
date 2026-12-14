@@ -142,6 +142,9 @@ def write_backtest_reports(bt: pd.DataFrame, history: pd.DataFrame, cfg: dict[st
     abl = leaderboard(bt, abl_models + [BASELINE], level)[["model", "WAPE", "Bias", "MAE", "RMSE"]]
     abl.to_csv(rep / "ablation.csv", index=False)
 
+    pw = evaluate(bt, all_models, by=["window"]).pivot(index="window", columns="model", values="WAPE")
+    pw.round(3).reset_index().to_csv(rep / "wape_by_window_all_models.csv", index=False)
+
     sl = slices(bt, [champion, BASELINE])
     for k, v in sl.items():
         flatten(v).to_csv(rep / f"slice_{k}.csv", index=False)

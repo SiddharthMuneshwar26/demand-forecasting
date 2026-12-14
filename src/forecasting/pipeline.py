@@ -25,7 +25,7 @@ from .tune import load_params, save_params, tune
 log = logging.getLogger(__name__)
 
 STAT_MODELS = ["AutoETS", "MSTL_ETS", "AutoARIMA_Fourier", "SARIMAX_Fourier_Exog", "Prophet"]
-ABLATIONS = ["LightGBM_tuned_noexog", "LightGBM_tuned_nolonglags"]
+ABLATIONS = ["LightGBM_tuned_noexog", "LightGBM_tuned_noprice", "LightGBM_tuned_nolonglags"]
 
 
 # ---------------------------------------------------------------------------------------- helpers
@@ -242,6 +242,19 @@ def recipe_name(champ: dict[str, Any]) -> str:
     return f"Ensemble:{'+'.join(champ['members'])}" if champ["model"] == "Ensemble" else champ["model"]
 
 
+def _plot_importance(imp: pd.DataFrame, path: Path, name: str) -> None:
+    import matplotlib.pyplot as plt
+
+    top = imp.head(20).iloc[::-1]
+    fig, ax = plt.subplots(figsize=(8, 6))
+    ax.barh(top.feature, top.gain_share * 100)
+    ax.set_xlabel("share of total gain (%)")
+    ax.set_title(f"{name}: top 20 features (trained on all data before the holdout)")
+    fig.tight_layout()
+    fig.savefig(path, dpi=110)
+    plt.close(fig)
+
+
 def step_train(cfg: dict[str, Any], n_jobs: int = 8) -> dict[str, Any]:
     """Fit the backtest winner on all development data (everything before 'today') and register it as @champion."""
     from .registry import init_mlflow, mlflow, register_forecaster
@@ -258,6 +271,12 @@ def step_train(cfg: dict[str, Any], n_jobs: int = 8) -> dict[str, Any]:
                 "backtest_WAPE": round(champ["backtest_WAPE"], 4), "backtest_Bias": round(champ["backtest_Bias"], 4),
                 "has_intervals": getattr(model, "has_intervals", False)}
         mlflow.log_params(meta)
+        ml = [m for m in getattr(model, "members", [model]) if hasattr(m, "feature_importance")]
+        if ml:
+            imp = ml[0].feature_importance().rename("gain_share").reset_index().rename(columns={"index": "feature"})
+            imp.to_csv(rep_dir / "feature_importance.csv", index=False)
+            _plot_importance(imp, Path(cfg["paths"]["figures"]) / "feature_importance.png", ml[0].name)
+            mlflow.log_artifact(str(rep_dir / "feature_importance.csv"))
         version = register_forecaster(model, cfg, "champion", meta)
     log.info("champion %s registered as version %s (trained to %s)", champ["model"], version, dev.ds.max().date())
     return {"version": version, **meta}
@@ -301,8 +320,7 @@ def step_forecast(cfg: dict[str, Any], inject_dq_failure: bool = False) -> dict[
             if not dq.passed:
                 raise RuntimeError("data-quality gate failed: " + "; ".join(c.detail for c in dq.checks if c.status == "fail"))
             model, tags, version = load_alias(cfg, "champion")
-            lv = cfg["forecast"]["level"] if getattr(model, "has_intervals", False) else None
-            pred = model.predict(h, future, level=lv)
+            pred = model.predict(h, future, level=cfg["forecast"]["level"])
             name = model.name
             pred = pred.rename(columns={name: "yhat", f"{name}-lo-80": "yhat_lo_80", f"{name}-hi-80": "yhat_hi_80"})
             model_label = tags.get("model_name", name)
@@ -334,11 +352,15 @@ def step_monitor(cfg: dict[str, Any]) -> dict[str, Any]:
     rep, tables = run_monitoring(served, "yhat", hold, dev, champ["backtest_WAPE"], cfg, dev.unique_id.nunique())
 
     # Final holdout evaluation (the one and only time the holdout is scored)
-    ev = served.merge(hold[["unique_id", "ds", "y"]], on=["unique_id", "ds"]).rename(columns={"yhat": champ["model"]})
-    models = [champ["model"], BASELINE]
+    ev = served.merge(hold[["unique_id", "ds", "y"]], on=["unique_id", "ds"]).rename(
+        columns={"yhat": champ["model"], "yhat_lo_80": f"{champ['model']}-lo-80", "yhat_hi_80": f"{champ['model']}-hi-80"})
+    members = [m for m in champ.get("members", []) if m in ev.columns and m != champ["model"]]
+    models = [champ["model"], *members, BASELINE]  # all chosen before the holdout was looked at
     overall = evaluate(ev, models)
-    if "yhat_lo_80" in ev.columns:
-        overall["Coverage80"] = [((ev.y >= ev.yhat_lo_80) & (ev.y <= ev.yhat_hi_80)).mean() * 100, np.nan]
+    overall["role"] = ["champion"] + ["ensemble member"] * len(members) + ["baseline"]
+    overall["Coverage80"] = [
+        ((ev.y >= ev[f"{m}-lo-80"]) & (ev.y <= ev[f"{m}-hi-80"])).mean() * 100 if f"{m}-lo-80" in ev.columns else np.nan for m in models
+    ]
     by_state = evaluate(add_attributes(ev), models, by=["state_id"])
     by_dept = evaluate(add_attributes(ev), models, by=["dept_id"])
     overall.to_csv(rep_dir / "holdout_results.csv", index=False)
@@ -361,12 +383,18 @@ def step_monitor(cfg: dict[str, Any]) -> dict[str, Any]:
         "",
         "## Drift detail (reference = last 52 training weeks; current = new weeks)",
         "PSI bins are deciles of the reference distribution. PSI < 0.1 stable, 0.1-0.2 moderate, > 0.2 significant. "
-        "`y_rel` = units divided by each series' reference mean (removes the big-vs-small-series mix).",
+        "`y_rel` = units divided by each series' reference mean (removes the big-vs-small-series mix). "
+        "Drift checks are diagnostics: they trigger an investigation, not a fallback. Only the data-quality gate "
+        "and the accuracy/bias checks feed the retrain / fallback decision. Note that PSI on near-constant ratio "
+        "features (price indices) can be large even when the change is economically negligible - always read PSI "
+        "together with the reference/current means below.",
+        "",
+        fmt_md(_drift_means(dev, hold, cfg["monitoring"]["drift_features"]), ".4f"),
         "",
         fmt_md(tables["drift"], ".3f"),
         "",
         "## Holdout result (evaluated once)",
-        fmt_md(overall[["model", "WAPE", "Bias", "MAE", "RMSE", "MAPE", "sMAPE"] + (["Coverage80"] if "Coverage80" in overall else [])]),
+        fmt_md(overall[["model", "role", "WAPE", "Bias", "MAE", "RMSE", "MAPE", "sMAPE", "Coverage80"]]),
     ]
     Path(cfg["monitoring"]["report_file"]).write_text("\n".join(md), encoding="utf-8")
     from .registry import log_metrics_prefixed
@@ -382,6 +410,15 @@ def step_monitor(cfg: dict[str, Any]) -> dict[str, Any]:
         mlflow.log_artifact(cfg["monitoring"]["report_file"])
         log_frame(tables["drift"], "drift.csv")
     return {"status": rep.status, "holdout": overall, "checks": rep.to_frame()}
+
+
+def _drift_means(train: pd.DataFrame, new: pd.DataFrame, features: list[str]) -> pd.DataFrame:
+    from .monitor import add_relative_level
+
+    ref = train[train["ds"] > train["ds"].max() - pd.Timedelta(weeks=52)]
+    r, c = add_relative_level(ref, ref), add_relative_level(new, ref)
+    return pd.DataFrame([{"feature": f, "ref_mean": r[f].mean(), "new_mean": c[f].mean(), "ref_std": r[f].std(), "new_std": c[f].std()}
+                         for f in features if f in r.columns])
 
 
 # ---------------------------------------------------------------------------------------- retrain

@@ -1,0 +1,11 @@
+{
+  "model": "Ensemble",
+  "members": [
+    "MSTL_ETS",
+    "LightGBM_tuned"
+  ],
+  "backtest_WAPE": 7.044669881211385,
+  "backtest_Bias": -1.2370460290812264,
+  "baseline_WAPE": 15.059465470004133,
+  "backtest_run_id": "a40819aa66a7484d85ad5c912eec49c1"
+}
