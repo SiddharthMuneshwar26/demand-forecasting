@@ -1,0 +1,91 @@
+# Central configuration for the demand-forecasting pipeline.
+# Every CLI command reads this file (override with --config).
+
+seed: 42
+
+data:
+  m5_url: https://github.com/Nixtla/m5-forecasts/raw/main/datasets/m5.zip
+  raw_dir: data/raw
+  processed_dir: data/processed
+  weekly_file: data/processed/weekly.parquet
+  exog_file: data/processed/exog.parquet
+  # Aggregation level: store_id x dept_id -> 10 x 7 = 70 series
+  level: [store_id, dept_id]
+  freq: W-SAT          # Walmart weeks start on Saturday; ds = first day of the week
+  price_index_window: 13
+  holiday_events: [SuperBowl, Easter, MemorialDay, IndependenceDay, LaborDay, Thanksgiving, Christmas, NewYear]
+
+forecast:
+  horizon: 8           # weeks ahead
+  season_length: 52    # weekly data, yearly seasonality
+  holdout_weeks: 8     # final untouched test = last 8 weeks ("today" = start of holdout)
+  level: [80]          # prediction-interval level (%)
+
+backtest:
+  n_windows: 6         # rolling-origin windows, expanding training set
+  step: 8              # weeks between cutoffs (= horizon -> non-overlapping test windows)
+  tuning_windows: 4    # Optuna only sees the first 4 windows; windows 5-6 stay "honest"
+
+features:
+  lags: [1, 2, 4, 8, 13, 26, 52]
+  rolling_windows: [4, 13, 26]      # rolling mean/std on lag-1 values (no leakage)
+  date_features: [week, month, quarter, year]
+  static: [store_id, state_id, dept_id, cat_id]
+  exog: [price, price_index, price_index_item, n_event_days, ev_sporting, ev_cultural,
+         ev_national, ev_religious, snap_days, holiday_week, xmas_week, thanksgiving_week, superbowl_week]
+  arima_exog: [price_index_item, snap_days, holiday_week, xmas_week, thanksgiving_week]
+  fourier_k: 4         # Fourier pairs used to give non-seasonal models a yearly shape
+
+models:
+  baselines: [Naive, SeasonalNaive, WindowAverage]
+  stats: [AutoETS, MSTL_ETS, AutoARIMA_Fourier, SARIMAX_Fourier_Exog, Prophet]
+  ml: [LightGBM, XGBoost]
+  run_prophet: true
+  lgbm_params:         # defaults before tuning (tuned params are written to reports/best_params.json)
+    n_estimators: 500
+    learning_rate: 0.03
+    num_leaves: 31
+    min_child_samples: 20
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.8
+    reg_lambda: 0.0
+    objective: l2
+    verbosity: -1
+  xgb_params:
+    n_estimators: 500
+    learning_rate: 0.03
+    max_depth: 6
+    subsample: 0.8
+    colsample_bytree: 0.8
+    tree_method: hist
+    enable_categorical: true
+  conformal_windows: 3   # mlforecast conformal prediction intervals
+
+tuning:
+  n_trials: 30
+  params_file: reports/best_params.json
+
+mlflow:
+  tracking_uri: sqlite:///mlflow.db
+  experiment: demand_forecasting
+  registered_model: demand_forecaster
+
+monitoring:
+  wape_degradation_rel: 0.20   # fail if live WAPE > backtest WAPE * (1 + 0.20)
+  bias_limit: 0.10             # fail if |bias| > 10 %
+  psi_warn: 0.10
+  psi_fail: 0.20
+  ks_alpha: 0.01
+  drift_features: [y, y_rel, price, price_index, price_index_item]
+  report_file: reports/monitoring_report.md
+
+retrain:
+  min_improvement: 0.0          # challenger WAPE must be strictly lower than champion WAPE
+  bias_limit: 0.10
+  candidates: [SeasonalNaive, MSTL_ETS, LightGBM_tuned, Ensemble]
+
+paths:
+  reports: reports
+  figures: reports/figures
+  forecasts: reports/forecasts
